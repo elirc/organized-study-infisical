@@ -10,11 +10,11 @@
 | **Metrics** | OpenTelemetry collector + Prometheus configs at repo root | [otel-collector-config.yaml](../../otel-collector-config.yaml), [prometheus.dev.yml](../../prometheus.dev.yml), `make up-dev-metrics` ([Makefile:13-14](../../Makefile)) |
 | **Telemetry lib** | in-code hooks | [backend/src/lib/telemetry/](../../backend/src/lib/telemetry/) |
 | **Health check** | `GET /api/status` — reports date, email/redis/config flags | [routes/index.ts:3507-3520](../../backend/src/server/routes/index.ts); e2e'd in [status.spec.ts](../../backend/e2e-test/routes/v1/status.spec.ts) |
-| **Audit log** | first-class product feature: DAL + queue + service (ClickHouse-backed option) | [backend/src/ee/services/audit-log/](../../backend/src/ee/services/audit-log/); `injectAuditLogInfo` plugin registered with the auth chain ([routes/index.ts:3504](../../backend/src/server/routes/index.ts)) |
+| **Audit log** | first-class product feature: DAL + queue + service (ClickHouse-backed option) | [backend/src/ee/services/audit-log/](../../backend/src/ee/services/audit-log/); `injectAuditLogInfo` plugin registered with the auth chain ([routes/index.ts:3505](../../backend/src/server/routes/index.ts)) |
 | **Failure escalation** | failed-sync notification emails | [secret-queue.ts:652-656](../../backend/src/services/secret/secret-queue.ts) |
 | **Error taxonomy** | typed errors per layer with distinct names — logs become self-localizing | [backend/src/lib/errors/](../../backend/src/lib/errors/), plus [lib/error-codes/](../../backend/src/lib/error-codes/) |
 
-Plugin registration order is itself operational knowledge: identity → assume-privilege → permission → rate limits → audit-log info ([routes/index.ts:3500-3504](../../backend/src/server/routes/index.ts)) — audit metadata is attached to *every* request context after auth resolves.
+Plugin registration order is itself operational knowledge: identity → assume-privilege → permission → rate limits → audit-log info ([routes/index.ts:3501-3505](../../backend/src/server/routes/index.ts)) — audit metadata is attached to *every* request context after auth resolves.
 
 ## "How would I know this broke?" — per key flow
 

@@ -8,7 +8,7 @@ An honest assessment — strengths, risks, and what I'd change owning this for t
 2. **Explicit everything.** Manual DI ([routes/index.ts](../../backend/src/server/routes/index.ts)), `Pick` contracts, `tx` threading, hand-listed invalidations. The system trades ceremony for grep-ability; onboarding cost is low relative to its size.
 3. **Schema-first HTTP.** Zod → validation + types + OpenAPI from one artifact ([secret-router.ts:54+](../../backend/src/server/routes/v4/secret-router.ts)).
 4. **Production-literate migrations.** Concurrent index builds, lock timeouts, non-transactional config where required ([20260513182201...](../../backend/src/db/migrations/20260513182201_add-folder-id-indexes-for-snapshot-prune.ts)).
-5. **Reliability defaults on async paths.** Retries, backoff, dedupe keys, failure emails ([secret-queue.ts:568-660](../../backend/src/services/secret/secret-queue.ts)).
+5. **Reliability defaults on async paths.** Retries, backoff, a 3-second debounce job id, a payload-carried recursion guard, failure emails ([secret-queue.ts:565-660](../../backend/src/services/secret/secret-queue.ts)).
 6. **Supply-chain posture.** `min-release-age=7`, FIPS-aware dependency policy.
 
 ## Risks and tradeoffs (confirmed observations)
@@ -16,10 +16,13 @@ An honest assessment — strengths, risks, and what I'd change owning this for t
 | Risk | Evidence | Who pays |
 | --- | --- | --- |
 | Wiring god-file | 3,606-line [routes/index.ts](../../backend/src/server/routes/index.ts); every feature PR touches it | Merge conflicts; slow reviews |
-| Check-then-insert races | duplicate-secret check is a read, then insert ([secret-v2-bridge-service.ts:316-323](../../backend/src/services/secret-v2-bridge/secret-v2-bridge-service.ts)); unless a DB unique constraint backs it (**investigate**), concurrent creates can double-write | Data integrity under concurrency |
+| Check-then-insert races | duplicate-secret check is a read, then insert ([secret-v2-bridge-service.ts:316-323](../../backend/src/services/secret-v2-bridge/secret-v2-bridge-service.ts)). The creating migration [20240730181850_secret-v2.ts:10-26](../../backend/src/db/migrations/20240730181850_secret-v2.ts) adds only `index(["folderId","userId"])`, and a grep of `db/migrations/` for a unique index on `secrets_v2` found none. Concurrent creates can therefore double-write | Data integrity under concurrency |
+| Validation before the authz decision | `createSecret` runs folder 404 / "Secret already exists" 400 checks (304-335) before `throwUnlessCan` (339) | Existence oracle: a project member without Create rights on a path can probe which secret names exist there |
+| Webhook status mis-attribution (defect) | `filter(...).map((_, i) => toBeTriggeredHooks[i])` at [webhook-fns.ts:326-360](../../backend/src/services/webhook/webhook-fns.ts) indexes the original array with post-filter indexes | Wrong `lastStatus`/error and wrong audit entries whenever results are mixed. See [Flow 5](../01-codebase-cartography/05-key-flows.md) |
+| Silent queue no-op | `q?.add(...)` in [queue-service.ts:715](../../backend/src/queue/queue-service.ts) | A job sent to an uninitialized queue disappears without an error |
 | No transactional outbox | job enqueue is a Redis write separate from the DB tx ([03/04-side-effects](04-side-effects-async-and-reliability.md)) | Crash window: committed change, lost sync job |
 | Manual invalidation lists | nine hand-maintained families per mutation ([mutations.tsx:58-86](../../frontend/src/hooks/api/secrets/mutations.tsx)) | Stale-UI bugs on every new derived view |
-| Giant page components | 3,759-line [OverviewPage.tsx](../../frontend/src/pages/secret-manager/OverviewPage/OverviewPage.tsx) | Render perf; reasoning cost; conflict-prone |
+| Giant page components | 3,759-line [OverviewPage.tsx](../../frontend/src/pages/secret-manager/OverviewPage/OverviewPage.tsx) (omitted from this snapshot by the secret filter, so the count can't be re-checked here). `SecretDashboardPage.tsx`, which is present, is itself over 1,100 lines | Render perf; reasoning cost; conflict-prone |
 | Error-contract by message string | client matches "token expired" text ([request.ts:54-57](../../frontend/src/config/request.ts)) | One copy edit logs everyone out |
 | Dual secrets engines | `services/secret/` + `secret-v2-bridge/` both live | New code lands on wrong engine; double maintenance |
 | Deprecated auth modes still active | `API_KEY`/`SERVICE_TOKEN` handled in [inject-identity.ts:94+](../../backend/src/server/plugins/auth/inject-identity.ts) | Security surface kept alive for compat |
@@ -28,7 +31,8 @@ Hypotheses (not confirmed, would need measurement): metadataFilter's hand parser
 
 ## What I'd change owning this for 3 months (prioritized)
 
-1. **Add a unique constraint under the duplicate-secret check** (if absent). Migration: `CREATE UNIQUE INDEX CONCURRENTLY ... ON secrets(folderId, key, type) WHERE type='shared'` — expand-contract, plus mapping the constraint violation to the existing 400. *Test strategy*: concurrent-create e2e that today double-writes. *Migration path*: audit existing dupes first, clean, then enforce. Low blast radius, closes a real race.
+0. **Fix the webhook index bug** (one-line class of fix, unit-testable with three fake hooks and a mocked `triggerWebhookRequest`). It is cheap and a real correctness defect, which makes it the best first PR on this list.
+1. **Add a unique constraint under the duplicate-secret check.** Migration: `CREATE UNIQUE INDEX CONCURRENTLY ... ON secrets_v2 ("folderId", key) WHERE type = 'shared'` (the table is `secrets_v2`, per `TableName.SecretV2` in [db/schemas/models.ts](../../backend/src/db/schemas/models.ts)) — expand-contract, plus mapping the constraint violation to the existing 400. *Test strategy*: concurrent-create e2e that today double-writes. *Migration path*: audit existing dupes first, clean, then enforce. Low blast radius, closes a real race.
 2. **Error codes over messages in the auth contract.** Add `errorCode: "TOKEN_EXPIRED"` to the 401 body; client matches code, message stays human. Backward compatible (keep matching both during transition). *Test*: interceptor unit test (none exists — write it first).
 3. **Extract the metadataFilter parser** to `parse-metadata-filter.ts` + property-ish unit tests; schema keeps a one-line `.transform(parseMetadataFilter)`. Zero behavior change intended; tests define current behavior first.
 4. **Shard the wiring file** by product area (`wireSecretsGraph(db) → {...}`), mechanical refactor, no behavior change; measure by conflict rate.

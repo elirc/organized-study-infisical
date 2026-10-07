@@ -17,7 +17,7 @@ Two weeks out? Go straight to [07-two-week-cram-plan.md](07-two-week-cram-plan.m
 
 ## The golden rule
 
-**Concrete example → tradeoff → failure mode.** Never stop at a definition. "What's idempotency?" — junior: defines it. You: define it in one sentence, then: "Infisical's secret-sync queue is at-least-once with 5 retries, so handlers must converge — they push current state, not deltas; the dedupe jobId handles bursts, and the failure mode is a dedupe key that's too coarse dropping distinct work." That answer contains a system; the definition contains a flashcard.
+**Concrete example → tradeoff → failure mode.** Never stop at a definition. "What's idempotency?" — junior: defines it. You: define it in one sentence, then: "Infisical's secret-sync queue is at-least-once with 5 retries, so handlers must converge — they push current state, not deltas; a 3-second time-bucketed jobId debounces bursts, and the failure mode is a dedupe key that's too coarse dropping distinct work." That answer contains a system; the definition contains a flashcard.
 
 Repo-anchored cards (≥60% here) exist so you *practice retrieving the example with the concept*. Before each card, open its anchor and re-read the code — the goal is that in the room, the code plays back in your head.
 

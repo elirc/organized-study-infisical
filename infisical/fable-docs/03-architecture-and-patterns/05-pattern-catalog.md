@@ -127,14 +127,18 @@ Drill: write the CASL rule (on paper) for "read-only on env=staging, path /web/*
 ## Pattern 11: Deterministic Job ID (queue dedupe)
 
 Problem it solves: bursty triggers (five edits in two seconds) shouldn't queue five identical syncs.
-General shape: `jobId = f(logical identity)` so BullMQ treats duplicates as the same pending job.
-Real example: [secret-queue.ts:638](../../backend/src/services/secret/secret-queue.ts) (`$getJobKey(projectId, env, path)`)
-Second example: the failure-email job id at [secret-queue.ts:653](../../backend/src/services/secret/secret-queue.ts) (`send-failed-...-${projectId}-${path}-${env}`)
-Why this implementation works: dedupe by identity, not by time window; combined with `removeOnComplete: true` so the key is reusable after completion.
-Failure modes: forgetting removeOnComplete ⇒ later legitimate jobs silently dropped (id "already exists"); too-coarse key ⇒ dropped distinct work; random UUID jobId (see [secret-queue.ts:577](../../backend/src/services/secret/secret-queue.ts)) opts *out* of dedupe — sometimes correctly!
+General shape: `jobId = f(logical identity [, time bucket])` so BullMQ ignores an `add` whose id already exists.
+The repo uses two variants:
+- **Identity plus time bucket (debounce).** [secret-queue.ts:264-271](../../backend/src/services/secret/secret-queue.ts): `$getJobKey` returns `secret-queue-sync_${projectId}_${env}_${path}_${Math.floor(Date.now()/3000)}`, used at line 638 together with `delay: 3000`. Duplicates collapse only inside one 3-second bucket.
+- **Pure identity.** The webhook job `secret-webhook-${env}-${projectId}-${path}` at [secret-queue.ts:688](../../backend/src/services/secret/secret-queue.ts), and the failure-email job at [secret-queue.ts:653](../../backend/src/services/secret/secret-queue.ts). These collapse for as long as a job with that id still exists in Redis.
+
+Why this implementation works: the sync job is convergent, because it pushes *current* state. Collapsing a burst therefore loses nothing, and the time bucket guarantees that a later change always gets a fresh id. Pure-identity ids need `removeOnComplete: true` (and `removeOnFail`), or the first finished job blocks every later one.
+Gotcha to notice: `$getJobKey` uses `.replace("/", "-").replace(":", "-")`, which replaces only the **first** `/` and the first `:`. For `secretPath = "/a/b"`, the id still contains a `/`. Recent BullMQ 5 releases (this repo pins `^5.67.3`) reject custom ids containing `:`, so a second `:` could make the enqueue throw. Confirm that against the BullMQ changelog, and check whether folder names can contain `:` at all (see `validate-folder-name.ts`), before calling it a bug.
+Failure modes: forgetting removeOnComplete on a pure-identity id ⇒ later legitimate jobs silently dropped (id "already exists"); too-coarse key ⇒ dropped distinct work; random UUID jobId (see [secret-queue.ts:577](../../backend/src/services/secret/secret-queue.ts), [secret-queue.ts:590](../../backend/src/services/secret/secret-queue.ts)) opts *out* of dedupe — correct for integration sync and replication, where the in-payload `_deDupeQueue` map does the loop protection instead.
 Use it when: convergent jobs (sync-to-current-state). Avoid when: each event must be processed (deltas) — then dedupe loses data.
 Interview angle: "How do you avoid duplicate processing in queues?" — dedupe key + idempotent handler, and know which of the two you're relying on.
-Drill: for each `queueService.queue` call in secret-queue.ts, classify: dedupes or not, and argue why that's correct for that job type.
+Drill: for each `queueService.queue` call in secret-queue.ts, classify it as time-bucketed, pure-identity or random-UUID, and argue why that is correct for that job type.
+**Check:** you should find at least three classes among lines 565-698. SecretSync is time-bucketed (638). SecretWebhook (688) and the failure email (653) are pure-identity. IntegrationSync (577) and SecretReplication (590) are random-UUID. If you put SecretSync under pure identity, re-read lines 264-271.
 
 ## Pattern 12: Retry, Backoff, and Escalation
 

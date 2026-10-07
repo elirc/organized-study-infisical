@@ -25,7 +25,7 @@ All *inferred* (read from scripts, not executed) unless the verification log say
 | --- | --- | --- |
 | Browser SPA | React 18 in the browser | No secrets in code; everything shipped is public; auth token lives in memory (see [request.ts:22-44](../../frontend/src/config/request.ts)) |
 | API server | Node (Fastify 4) | Single-threaded event loop; long CPU work blocks every request — heavy work goes to queues |
-| Queue workers | Same Node process family, BullMQ consumers over Redis | At-least-once delivery: handlers must be idempotent ([secret-queue.ts:638](../../backend/src/services/secret/secret-queue.ts) uses deterministic `jobId` for dedupe) |
+| Queue workers | Same Node process family, BullMQ consumers over Redis | At-least-once delivery: handlers must be idempotent ([secret-queue.ts:638](../../backend/src/services/secret/secret-queue.ts) uses a 3-second time-bucketed `jobId` from `$getJobKey` (264-271) to debounce bursts) |
 | PostgreSQL | Primary + optional read replicas | Reads may hit `db.replicaNode()` and see slightly stale data ([lib/knex/index.ts:168](../../backend/src/lib/knex/index.ts)); writes always hit primary |
 | Redis | Keystore, locks, queues | Not durable storage; treat as cache/coordination |
 | WASM | Rust compiled for the browser | Bindings are committed; frontend builds without a Rust toolchain ([CLAUDE.md](../../CLAUDE.md)) |

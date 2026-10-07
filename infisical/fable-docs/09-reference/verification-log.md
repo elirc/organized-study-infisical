@@ -14,13 +14,21 @@ Frontend: `config/request.ts` (all 132); `hooks/api/secrets/queries.tsx` (secret
 
 ## Uncertainties / not covered (labeled "investigate" or "inferred" in the docs)
 
-- Whether a DB unique constraint backs the duplicate-shared-secret check (R1) — migrations not exhaustively searched.
+- ~~Whether a DB unique constraint backs the duplicate-shared-secret check (R1)~~. Resolved 2026-10-07: none in the creating migration and none found by grep. Confirm against a live schema.
 - Transaction-vs-enqueue ordering at each producer call site (R2) — structural read only.
-- `triggerWebhookRequest` timeout value and send-time SSRF revalidation coverage (R7) — function located, body not read.
-- Backoff jitter presence; BullMQ completed-jobId reuse semantics — asserted from options read, not tested.
+- ~~`triggerWebhookRequest` timeout and send-time revalidation (R7)~~. Resolved 2026-10-07: 15 s timeout (webhook-fns.ts:20), revalidation at :46, `maxRedirects: 0` at :59.
+- Backoff jitter presence: not configured in any `backoff` option read. Job-id semantics: corrected 2026-10-07, since `$getJobKey` is time-bucketed (3 s), not a pure identity key.
 - Permission/ability caching behavior; frontend test tooling absence (R11) — absence-of-evidence claims, re-verify before repeating to maintainers.
 - All npm/make commands — never executed here.
 - Areas not covered at all: KMS/crypto internals, SCIM/SSO flows, cert-manager/ssh/pam/ai products, WASM crates, CLI (`sink/`?), helm charts, CI workflow contents, `docs2/`, `upgrade-impact/`.
+
+## Refinement pass — 2026-10-07 (read-only, against the `organized-study-infisical` GitHub import)
+
+- **Snapshot gaps:** this import omits files flagged by its secret scanner (`SECURITY_FILTERED_FILES.md` at the repo root). Among the files these docs cite, the missing ones are `frontend/src/hooks/api/secrets/queries.tsx`, `OverviewPage/OverviewPage.tsx`, `SecretListView/SecretItem.tsx`, `SecretListView/SecretDetailSidebar.tsx`, `SecretDashboardPage/SecretMainPage.store.tsx`, `backend/src/db/seed-data.ts`, and the e2e specs `routes/v3/secrets.spec.ts`, `routes/v3/secrets-v2.spec.ts` and `routes/v4/secrets.spec.ts`. Anchors into those files are carried over from the original pass and were **not** re-verified.
+- **Re-verified by script:** every path reference in `fable-docs/` and `docs2/` resolves except the omitted files above. No line anchor exceeds its file's length. The re-read anchors in `ormify`, `secret-router.ts`, `request.ts`, `verify-auth.ts`, `inject-identity.ts` and `permission-service.ts` landed on the stated code.
+- **Corrections made:** create-secret ordering (the permission load runs *first*, and only the CASL decision comes after validation); `$getJobKey` is a 3-second debounce, not an identity key; webhook send-time revalidation exists; plugin chain is `routes/index.ts:3501-3505` (was 3500-3504).
+- **New findings:** webhook status index bug (R13), existence oracle (R14), webhook retries neutralized by `allSettled` (R15), `q?.add` silent no-op in `queue-service.ts:715`.
+- Nothing was built, installed or executed in this pass either.
 
 ## Method note
 

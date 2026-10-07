@@ -16,7 +16,8 @@ Extra questions: the filter is `Partial<TSecrets>` — what happens if a service
 
 ## Drill 4 — `createSecret` validation block ([secret-v2-bridge-service.ts:304-347](../../backend/src/services/secret-v2-bridge/secret-v2-bridge-service.ts))
 
-The richest drill. Annotate the *ordering*: folder 404 → personal/actor check → duplicate check → tag check → CASL. Extra questions: which checks are reads that could race with concurrent writes? Why does the CASL check come after the cheap validations (two defensible answers: fail-fast economics, and the subject needs the loaded tags)?
+The richest drill. Annotate the *ordering*: `getProjectPermission` (286, the expensive part, runs first) → encrypted-metadata enforcement (296) → folder 404 (304) → personal/actor check (312) → duplicate check (316) → tag check (331) → CASL `throwUnlessCan` (339). Extra questions: which checks are reads that could race with concurrent writes? Why does the CASL *decision* come after the validations? "Fail-fast economics" is **not** a defensible answer here, because the ability is already built. The real reason is that the subject needs the loaded tag slugs. What does the ordering leak to a caller who lacks Create permission? (See the existence oracle in [Flow 1](../01-codebase-cartography/05-key-flows.md).)
+**Check:** if your annotation lists the CASL work as happening only at the end, you missed line 286.
 
 ## Drill 5 — `syncSecrets` producer ([secret-queue.ts:594-648](../../backend/src/services/secret/secret-queue.ts))
 

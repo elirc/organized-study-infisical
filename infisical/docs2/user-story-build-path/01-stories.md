@@ -181,7 +181,7 @@
 - [ ] Owner note appears in the secret detail/sidebar.
 - [ ] Create and update flows can save owner note.
 - [ ] Existing secret create/update behavior remains compatible.
-**Files You'll Likely Touch:** Backend route schema `backend/src/server/routes/v4/secret-router.ts` [backend/src/server/routes/v4/secret-router.ts:423-648]; generated schema after migration `backend/src/db/schemas/secrets.ts` [backend/src/db/schemas/secrets.ts:1-38]; frontend types [frontend/src/hooks/api/secrets/types.ts:21-180]; mutation body [frontend/src/hooks/api/secrets/mutations.tsx:25-130]; row/sidebar UI [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretItem.tsx:209-297].
+**Files You'll Likely Touch:** Backend route schema `backend/src/server/routes/v4/secret-router.ts` [backend/src/server/routes/v4/secret-router.ts:423-648]; generated schema after migration `backend/src/db/schemas/secrets-v2.ts` [backend/src/db/schemas/secrets-v2.ts:1-31]; frontend types [frontend/src/hooks/api/secrets/types.ts:21-180]; mutation body [frontend/src/hooks/api/secrets/mutations.tsx:25-130]; row/sidebar UI [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretItem.tsx:209-297].
 **High-Level Implementation Plan:**
 1. Create a backend migration for nullable owner note.
 2. Run migration and regenerate schema.
@@ -191,7 +191,7 @@
 6. Add form input in detail/sidebar or row editor.
 7. Verify cache invalidation already covers create/update.
 **Tips:**
-- Do not hand-edit generated schema except as output from generation [backend/src/db/schemas/secrets.ts:1-4].
+- Do not hand-edit generated schema except as output from generation [backend/src/db/schemas/secrets-v2.ts:1-4].
 - Keep owner note out of audit logs or intentionally mask if sensitive.
 - Match existing `secretComment` flow for shape, not blindly for security [backend/src/server/routes/v4/secret-router.ts:436-437].
 **What Could Go Wrong:**

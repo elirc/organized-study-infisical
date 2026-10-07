@@ -2,7 +2,7 @@
 
 ## Mental Model
 
-Infisical is a secrets-management platform: the frontend lets a project member navigate organizations, projects, environments, folders, and secrets; React Query and Axios fetch and mutate those resources; Fastify validates/authenticates the request; services enforce business rules and persistence; encrypted secret fields live in PostgreSQL-backed schemas [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-360], [frontend/src/config/request.ts:15-44], [backend/src/server/routes/v4/secret-router.ts:47-248], [backend/src/db/schemas/secrets.ts:10-38].
+Infisical is a secrets-management platform: the frontend lets a project member navigate organizations, projects, environments, folders, and secrets; React Query and Axios fetch and mutate those resources; Fastify validates/authenticates the request; services enforce business rules and persistence; encrypted secret fields live in PostgreSQL-backed schemas [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-360], [frontend/src/config/request.ts:15-44], [backend/src/server/routes/v4/secret-router.ts:47-248], [backend/src/db/schemas/secrets-v2.ts:12-27].
 
 ## Top 10 Files To Read In Order
 
@@ -52,7 +52,7 @@ Infisical is a secrets-management platform: the frontend lets a project member n
 6. Can I find where v4 secrets routes mount? Strong evidence: [backend/src/server/routes/v4/index.ts:1-4].
 7. Can I find the secret read route schema and handler? Strong evidence: [backend/src/server/routes/v4/secret-router.ts:47-248].
 8. Can I find the secret create route schema and handler? Strong evidence: [backend/src/server/routes/v4/secret-router.ts:404-559].
-9. Can I find persisted encrypted secret fields? Strong evidence: [backend/src/db/schemas/secrets.ts:10-38].
+9. Can I find persisted encrypted secret fields? Strong evidence: [backend/src/db/schemas/secrets-v2.ts:12-27].
 10. Can I name a risky frontend state area? Strong evidence: [frontend/src/pages/secret-manager/SecretDashboardPage/SecretMainPage.store.tsx:301-483].
 
 ## Review Red Flags
@@ -64,5 +64,5 @@ Infisical is a secrets-management platform: the frontend lets a project member n
 - UI permission checks that do not match backend permission expectations [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:194-248].
 - More responsibilities added to `SecretDashboardPage.tsx` without extracting a hook or child component [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-1150].
 - String query params not encoded like existing dashboard requests [frontend/src/hooks/api/dashboard/queries.tsx:95-130].
-- Persistence changes made directly in generated schema files instead of through migrations and schema generation [backend/src/db/schemas/secrets.ts:1-4].
+- Persistence changes made directly in generated schema files instead of through migrations and schema generation [backend/src/db/schemas/secrets-v2.ts:1-4].
 

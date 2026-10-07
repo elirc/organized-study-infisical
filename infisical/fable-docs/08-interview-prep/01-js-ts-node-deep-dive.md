@@ -28,10 +28,10 @@ Follow-ups: "how do you cancel?" (AbortController plumbed through). Drill: annot
 
 ## Q4: What is idempotency and why do queues force it on you?
 Round: JS/TS deep-dive / system design. Really testing: distributed-systems literacy at mid level.
-Repo anchor: [secret-queue.ts:626-648](../../backend/src/services/secret/secret-queue.ts) — `jobId` dedupe, `attempts: 5`, `removeOnComplete`.
+Repo anchor: [secret-queue.ts:264-271](../../backend/src/services/secret/secret-queue.ts) (`$getJobKey`) and [secret-queue.ts:626-647](../../backend/src/services/secret/secret-queue.ts): a time-bucketed `jobId`, `delay: 3000`, `attempts: 5`, `removeOnComplete`.
 Junior: "safe to run twice."
-Mid adds: BullMQ is at-least-once (retries + redelivery), so handlers must converge; Infisical's sync pushes *current state* (naturally idempotent) and dedupes bursts with a deterministic jobId.
-Senior includes: idempotency *keys* vs idempotent *operations*; the `removeOnComplete` subtlety (completed-job ids must clear or later work is dropped); exactly-once is a lie, you buy it with dedupe + convergence.
+Mid adds: BullMQ is at-least-once (retries + redelivery), so handlers must converge. Infisical's sync pushes *current state* (naturally idempotent) and debounces bursts with a job id that is constant only within a 3-second window.
+Senior includes: idempotency *keys* vs idempotent *operations*. A debounce key (identity + time bucket) is safe only for convergent jobs, while a pure identity key (the webhook job, line 688) needs `removeOnComplete` or later work is dropped. Exactly-once is a lie; you buy it with dedupe + convergence. Bonus: `Promise.allSettled` in the webhook worker means "retries" don't cover per-hook delivery failures (risk R15).
 Follow-ups: "how would you make an email send idempotent?" (send-record with unique key checked in tx). Drill: classify each job type in secret-queue.ts as convergent or additive.
 
 ## Q5: How do you run work after responding to the user?

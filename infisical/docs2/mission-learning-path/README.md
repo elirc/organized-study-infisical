@@ -6,3 +6,5 @@ Recommended pacing: complete one junior mission per sitting, one mid-level missi
 
 Self-grade honestly. Strong answers name exact files and line ranges. Weak answers sound plausible but cannot point to source.
 
+Snapshot notes: (1) This import omits some files flagged by its secret scanner (`SECURITY_FILTERED_FILES.md` at the repo root). Among the files cited here, `frontend/src/hooks/api/secrets/queries.tsx`, `SecretMainPage.store.tsx`, `SecretItem.tsx` and `SecretDetailSidebar.tsx` are missing, so anchors into them are unverified. (2) Persistence anchors point at `secrets-v2.ts` (the `secrets_v2` table used by the v4 API through `secret-v2-bridge`), not the legacy `secrets.ts`. See `../architectural-cartographer/README.md` for the evidence.
+

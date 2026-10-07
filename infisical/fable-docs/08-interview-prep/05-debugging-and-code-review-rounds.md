@@ -20,7 +20,7 @@ Grading — Strong: ordered hypotheses by check-cost and said so.
 Setup: "Intermittent missing syncs. Here's the queue file." ([secret-queue.ts:594-660](../../backend/src/services/secret/secret-queue.ts))
 Expected path: three-way partition (never enqueued / deduped away / failed out) *stated before* reading code; probe per branch.
 Follow-ups: "Logs show enqueue but no processing — narrow it." "jobId dedupe: bug or feature here?"
-Grading — Strong: reasoned about `removeOnComplete` + jobId interplay correctly under pressure.
+Grading — Strong: noticed that `$getJobKey` (lines 264-271) is time-bucketed, so a "dropped" duplicate inside a 3 s window is a feature for a convergent job. Also named the two silent exits: the `_depth`/dedupe-map early return (614-621) and the SMTP-less failure email (650).
 
 ### Sim D4 — Mass logout postmortem (15 min, from Scenario 4)
 Setup: "After a copy-change deploy, everyone got logged out. Root-cause it and write the 3-bullet postmortem." ([request.ts:54-57](../../frontend/src/config/request.ts))

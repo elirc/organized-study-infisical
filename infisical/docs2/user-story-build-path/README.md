@@ -10,7 +10,9 @@ Difficulty progression:
 - Stories 8-9: hard full-stack changes across frontend, backend, and persistence.
 - Story 10: expert architectural work involving performance, caching, or auth implications.
 
-A story is done when every acceptance criterion is independently verifiable, the touched files follow local patterns, and you can explain the change by citing the same kinds of anchors used here: route/page code [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-1150], API hooks [frontend/src/hooks/api/secrets/mutations.tsx:25-210], backend routes [backend/src/server/routes/v4/secret-router.ts:47-730], and persistence [backend/src/db/schemas/secrets.ts:10-38].
+A story is done when every acceptance criterion is independently verifiable, the touched files follow local patterns, and you can explain the change by citing the same kinds of anchors used here: route/page code [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-1150], API hooks [frontend/src/hooks/api/secrets/mutations.tsx:25-210], backend routes [backend/src/server/routes/v4/secret-router.ts:47-730], and persistence [backend/src/db/schemas/secrets-v2.ts:12-27].
+
+Snapshot notes: this import omits several frontend files the stories touch (`secrets/queries.tsx`, `SecretItem.tsx`, `SecretDetailSidebar.tsx`, `SecretMainPage.store.tsx`; see `SECURITY_FILTERED_FILES.md` at the repo root), so their line anchors are unverified here. Backend persistence work belongs on `secrets_v2` (`secrets-v2.ts`), not the legacy `secrets` table.
 
 When you get stuck, ask an assistant for coaching, not a solution:
 

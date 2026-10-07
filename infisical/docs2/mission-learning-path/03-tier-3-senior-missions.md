@@ -122,7 +122,7 @@ How to self-grade: strong answers cite state merge lines and explain why the tes
 **Goal:** Learn to infer architecture evolution from commit messages.
 **The Concept:** Git history is the vault maintenance log.
 **Design Intent Before You Read the Code:** A commit message should imply files, risks, and verification.
-**Find It In The Code:** Use these realistic commit messages against anchors [frontend/src/config/request.ts:52-88], [frontend/src/hooks/api/secrets/mutations.tsx:57-210], [backend/src/server/routes/v4/secret-router.ts:404-730], [backend/src/db/schemas/secrets.ts:1-38].
+**Find It In The Code:** Use these realistic commit messages against anchors [frontend/src/config/request.ts:52-88], [frontend/src/hooks/api/secrets/mutations.tsx:57-210], [backend/src/server/routes/v4/secret-router.ts:404-730], [backend/src/db/schemas/secrets-v2.ts:1-31].
 
 ```text
 fix(auth): dedupe token refresh retries

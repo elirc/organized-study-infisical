@@ -47,7 +47,8 @@ Infisical is a secrets management platform: teams store API keys, database crede
 
 ## Conventions
 
-- **File anchors**: `backend/src/lib/knex/index.ts:156-326` means "open that file at those lines." Relative links are given where practical. Line numbers were verified against this working copy on 2026-07-09; if the repo has been updated since, search for the named symbol instead.
+- **File anchors**: `backend/src/lib/knex/index.ts:156-326` means "open that file at those lines." Relative links are given where practical. Line numbers were verified against this working copy on 2026-07-09 and re-checked on 2026-10-07 (see [verification log](09-reference/verification-log.md)). If the repo has been updated since, search for the named symbol instead.
+- **Snapshot gaps**: this study import omits files flagged by its secret scanner (`SECURITY_FILTERED_FILES.md` at the repo root). Among the files cited here, `frontend/src/hooks/api/secrets/queries.tsx`, `OverviewPage.tsx`, `backend/src/db/seed-data.ts`, and the v3/v4 `secrets*.spec.ts` e2e files are missing. Their anchors come from the original authoring pass and can't be opened in this copy.
 - **Fake code**: every snippet not from this repo starts with `// Illustrative fake code: not from this repo.` Everything else is real.
 - **Verified vs inferred**: commands marked *verified* were actually run during curriculum authoring; *inferred* means read from config/scripts but not executed (see [09-reference/verification-log.md](09-reference/verification-log.md)).
 - **Drills and self-grading**: most sections end with a drill and a Basic/Solid/Strong rubric. Grade yourself honestly; the rubric describes observable behavior, not vibes.

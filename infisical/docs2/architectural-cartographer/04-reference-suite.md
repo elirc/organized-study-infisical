@@ -10,7 +10,7 @@ Use this mental path: route page -> query hook -> Axios -> Fastify route -> serv
 
 ## Doc 3: Senior Ownership Guide
 
-Watch the boundaries. Frontend type boundaries are `SecretV3Raw` and `SecretV3RawSanitized` [frontend/src/hooks/api/secrets/types.ts:21-82]. API-cache boundaries are query-key factories [frontend/src/hooks/api/dashboard/queries.tsx:29-88]. Backend HTTP boundaries are Zod schemas plus `verifyAuth` [backend/src/server/routes/v4/secret-router.ts:64-168]. Persistence boundaries are generated schemas and migrations, not manual schema edits [backend/src/db/schemas/secrets.ts:1-4].
+Watch the boundaries. Frontend type boundaries are `SecretV3Raw` and `SecretV3RawSanitized` [frontend/src/hooks/api/secrets/types.ts:21-82]. API-cache boundaries are query-key factories [frontend/src/hooks/api/dashboard/queries.tsx:29-88]. Backend HTTP boundaries are Zod schemas plus `verifyAuth` [backend/src/server/routes/v4/secret-router.ts:64-168]. Persistence boundaries are generated schemas and migrations, not manual schema edits [backend/src/db/schemas/secrets-v2.ts:1-4].
 
 ## Doc 4: Code Review Guide
 
@@ -21,7 +21,7 @@ Review order:
 3. Query keys: are cache keys specific and invalidated? Anchor: [frontend/src/hooks/api/dashboard/queries.tsx:29-88].
 4. Auth: does backend route call `verifyAuth`? Anchor: [backend/src/server/routes/v4/secret-router.ts:168-168].
 5. Audit: are sensitive values masked? Anchor: [backend/src/server/routes/v4/secret-router.ts:515-519].
-6. DB: are generated schemas updated via migration/generation? Anchor: [backend/src/db/schemas/secrets.ts:1-4].
+6. DB: are generated schemas updated via migration/generation? Anchor: [backend/src/db/schemas/secrets-v2.ts:1-4].
 
 ## Doc 5: Debugging Guide
 
@@ -31,7 +31,7 @@ For a UI data bug: inspect `SecretDashboardPage` query params and permissions [f
 
 To add a secret field:
 
-1. Create migration, run dev migration, regenerate schema because schema files are generated [backend/src/db/schemas/secrets.ts:1-4].
+1. Create migration, run dev migration, regenerate schema because schema files are generated [backend/src/db/schemas/secrets-v2.ts:1-4].
 2. Update backend route body/response schemas near existing metadata fields [backend/src/server/routes/v4/secret-router.ts:423-452].
 3. Update service DTO and persistence where `createSecretRaw`/`updateSecretRaw` handle fields [backend/src/server/routes/v4/secret-router.ts:464-481], [backend/src/server/routes/v4/secret-router.ts:628-648].
 4. Update frontend raw/sanitized types [frontend/src/hooks/api/secrets/types.ts:21-82].
@@ -41,5 +41,5 @@ To add a secret field:
 
 ## Doc 7: Interview Walkthrough
 
-Short explanation: "Infisical is a TypeScript monorepo. The frontend is a Vite React app using TanStack Router and React Query [frontend/src/main.tsx:62-100], [frontend/src/pages/root.tsx:15-35]. The backend is Fastify with Zod validation and explicit dependency wiring [backend/src/main.ts:35-104], [backend/src/server/app.ts:75-201]. The core secrets workflow starts in the dashboard, goes through typed hooks and Axios, reaches Fastify routes under `/api/v4/secrets`, calls secret services, persists encrypted fields, logs audit events, and invalidates frontend caches after mutation [frontend/src/hooks/api/secrets/mutations.tsx:25-210], [backend/src/server/routes/v4/secret-router.ts:404-558], [backend/src/db/schemas/secrets.ts:10-38]."
+Short explanation: "Infisical is a TypeScript monorepo. The frontend is a Vite React app using TanStack Router and React Query [frontend/src/main.tsx:62-100], [frontend/src/pages/root.tsx:15-35]. The backend is Fastify with Zod validation and explicit dependency wiring [backend/src/main.ts:35-104], [backend/src/server/app.ts:75-201]. The core secrets workflow starts in the dashboard, goes through typed hooks and Axios, reaches Fastify routes under `/api/v4/secrets`, calls secret services, persists encrypted fields, logs audit events, and invalidates frontend caches after mutation [frontend/src/hooks/api/secrets/mutations.tsx:25-210], [backend/src/server/routes/v4/secret-router.ts:404-558], [backend/src/db/schemas/secrets-v2.ts:12-27]."
 

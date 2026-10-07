@@ -18,11 +18,13 @@ Design questions: does count respect permission filtering (it must — a count c
 Risk & rollback: new endpoint, zero existing consumers; remove cleanly if rejected.
 Interview story potential: designing an endpoint where *authorization applies to aggregates*.
 
-## M3: Send-time SSRF revalidation for webhooks (security hardening)
-Story: As a security engineer, I want webhook URLs re-validated at send time so DNS rebinding can't bypass create-time checks.
-Layers: webhook-fns + tests.
-Anchors: [validate-url.ts:13, 171](../../backend/src/lib/validator/validate-url.ts), [webhook-fns.ts:38-64](../../backend/src/services/webhook/webhook-fns.ts). First verify current behavior — it may already exist; the ticket then becomes "add the test proving it."
-Design questions: performance cost of DNS resolution per send? failure semantics (skip vs retry)?
+## M3: Close the DNS-rebinding window on webhook sends (security hardening)
+Story: As a security engineer, I want each webhook POST to connect to the same IP that passed validation, so a 0-TTL DNS record can't flip to an internal address between the check and the connection.
+Current behavior (verified by reading): `triggerWebhookRequest` already re-validates at send time ([webhook-fns.ts:46](../../backend/src/services/webhook/webhook-fns.ts)) and disables redirects (`maxRedirects: 0`, line 59). The gap is that [validate-url.ts:31](../../backend/src/lib/validator/validate-url.ts) resolves the name with `dns.lookup`, and axios then resolves it again on its own.
+Layers: `lib/validator` (return the vetted IPs) + webhook-fns (custom `lookup`/`httpsAgent` that pins to them, while keeping SNI/Host as the original hostname) + unit tests.
+Anchors: [validate-url.ts:13-44](../../backend/src/lib/validator/validate-url.ts), [validate-url.ts:160-175](../../backend/src/lib/validator/validate-url.ts) (`validateSsrfUrl`, which also blocks Infisical's own infra hosts), [webhook-fns.ts:38-63](../../backend/src/services/webhook/webhook-fns.ts).
+**Check (done-when):** a unit test stubs `dns.lookup` to return a public IP on the first call and `127.0.0.1` on the second, then asserts the outbound socket targets the first IP or that the request is refused. A second test asserts that switching the webhook path to `validateSsrfUrl` rejects a hostname pointing at the configured Redis host.
+Design questions: TLS with a pinned IP (SNI must stay the hostname)? Multiple A records: pin all vetted IPs or just the first? Should the guard stay a no-op in `isDevelopmentMode` (line 16)?
 Risk & rollback: guard behind config flag if latency-sensitive.
 Interview story potential: textbook SSRF-defense-in-depth story.
 
@@ -37,7 +39,7 @@ Interview story potential: THE pagination interview answer, with a shipped examp
 ## M5: Audit event for a mutation missing one (compliance)
 Story: As a compliance officer, I want every secret-adjacent mutation audited.
 Layers: audit — find one mutating route without an audit event (audit-log types enumerate events), wire it per the pattern of a sibling.
-Anchors: [ee/services/audit-log/](../../backend/src/ee/services/audit-log/), `injectAuditLogInfo` ([routes/index.ts:3504](../../backend/src/server/routes/index.ts)).
+Anchors: [ee/services/audit-log/](../../backend/src/ee/services/audit-log/), `injectAuditLogInfo` ([routes/index.ts:3505](../../backend/src/server/routes/index.ts)).
 Design questions: event naming consistency; what metadata is safe to record (no secret values!).
 Risk & rollback: additive; feature-flag not needed.
 Interview story potential: "Extended an audit pipeline — and can explain why audit writes are queued."

@@ -27,7 +27,7 @@ Backend folders to read first:
 
 - `backend/src/server`: Fastify app, plugins, and route registration [backend/src/server/app.ts:59-207].
 - `backend/src/services`: business logic factories; secrets service dependencies are listed in [backend/src/services/secret/secret-service.ts:109-148].
-- `backend/src/db`: Knex setup, migrations, seeds, and generated schemas; the secrets schema is generated and warns not to edit manually [backend/src/db/schemas/secrets.ts:1-4].
+- `backend/src/db`: Knex setup, migrations, seeds, and generated schemas; the secrets schema is generated and warns not to edit manually [backend/src/db/schemas/secrets-v2.ts:1-4].
 
 ## Frontend Entry Point
 
@@ -203,7 +203,7 @@ Source: [backend/src/server/routes/v4/secret-router.ts:562-730].
 - Project: workspace container for secret management; the page reads `currentProject` and checks project version [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:106-107], [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:842-847].
 - Environment: route parameter such as dev/prod used in secret queries [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:114-117].
 - Secret path: folder-like path for secrets, defaulting to `/` in UI and backend schemas [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:157-160], [backend/src/server/routes/v4/secret-router.ts:127-127].
-- Secret: encrypted key/value resource; stored as ciphertext, IV, and tag fields [backend/src/db/schemas/secrets.ts:14-23].
+- Secret: a key/value resource. Upgraded projects store it in `secrets_v2` with a **plaintext `key`** and server-side KMS-encrypted `encryptedValue`/`encryptedComment` buffers [backend/src/db/schemas/secrets-v2.ts:12-27]. The older `secrets` table, with its client-encrypted `secretKeyCiphertext`/`IV`/`Tag` triplets [backend/src/db/schemas/secrets.ts:10-34], is the legacy path. `createSecretRaw` picks between the two using `shouldUseSecretV2Bridge` [backend/src/services/secret/secret-service.ts:1713-1730]. Because the key is plaintext in v2, secret *names* are not secret: a database reader sees them.
 - Personal override: a personal secret stitched onto a shared secret in `mergePersonalSecrets` [frontend/src/hooks/api/secrets/queries.tsx:82-137].
 
 ## Junior Socratic Checkpoint
@@ -218,5 +218,5 @@ Questions:
 6. What endpoint does `useCreateSecretV3` call?
 7. Where are encrypted secret fields represented?
 
-How to self-grade: strong answers cite [frontend/src/main.tsx:92-100], [frontend/src/pages/root.tsx:15-23], [frontend/src/config/request.ts:22-44], [backend/src/main.ts:52-104], [backend/src/server/app.ts:107-201], [frontend/src/hooks/api/secrets/mutations.tsx:25-55], and [backend/src/db/schemas/secrets.ts:10-38].
+How to self-grade: strong answers cite [frontend/src/main.tsx:92-100], [frontend/src/pages/root.tsx:15-23], [frontend/src/config/request.ts:22-44], [backend/src/main.ts:52-104], [backend/src/server/app.ts:107-201], [frontend/src/hooks/api/secrets/mutations.tsx:25-55], and [backend/src/db/schemas/secrets-v2.ts:12-27].
 

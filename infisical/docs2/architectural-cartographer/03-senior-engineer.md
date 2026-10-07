@@ -12,7 +12,7 @@
 
 ## Performance Audit
 
-Finding: `getMergedSecretsWithPending` rebuilds arrays and applies every pending change during render [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:696-781]. Corrected shape:
+Finding: `getMergedSecretsWithPending` rebuilds arrays and applies every pending change during render. It is a plain function (line 696), called un-memoized at line 839 and also passed down as a prop at line 1097 [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:696-839]. Corrected shape (measure with the React Profiler first; the dependency list below is a starting guess and must match every value the closure reads):
 
 ```tsx
 const mergedSecrets = useMemo(
@@ -44,6 +44,9 @@ const isMcpOAuthRoute =
 // keep this list explicit; do not replace it with a broad "/oauth" match
 ```
 
+Sharper review point: `req.url` in Fastify includes the query string, so the fourth clause (`includes(...) && includes(...)`) matches *any* path whose query contains both substrings, e.g. `/api/v1/foo?a=/ai/mcp/endpoints/&b=/oauth/`. That URL gets `origin: true`. Impact is limited because that branch also sets `credentials: false` [backend/src/server/app.ts:126], so browsers won't attach cookies, and API auth uses Bearer headers that a cross-origin page can't read. Still, match on the parsed pathname (`req.routeOptions.url` or `new URL(req.url, "http://x").pathname`) so the allowlist means what it says.
+**Check:** write the one-line change, then list two URLs that match before your change and must not match after it.
+
 Finding: audit logs correctly mask encrypted metadata values [backend/src/server/routes/v4/secret-router.ts:515-519]. Maintain this invariant when adding fields:
 
 ```ts
@@ -63,13 +66,13 @@ Weaknesses: the dashboard pending folder create casts to `any` [frontend/src/pag
 - `dashboardKeys` and `secretKeys`: query-key factories for cache ownership [frontend/src/hooks/api/dashboard/queries.tsx:29-88], [frontend/src/hooks/api/secrets/queries.tsx:33-58].
 - `verifyAuth`: route-level auth gate used by v4 secret routes [backend/src/server/routes/v4/secret-router.ts:168-168].
 - Fastify request context: per-request id, logger, IP, user-agent, and memoizer [backend/src/server/app.ts:170-178].
-- Generated DB schemas: generated Zod types from database schema [backend/src/db/schemas/secrets.ts:1-38].
+- Generated DB schemas: generated Zod types from database schema [backend/src/db/schemas/secrets-v2.ts:1-31].
 
 ## Testing Assessment And Runnable Test
 
 Risky untested behavior: frontend duplicate/merge logic for pending secret updates can drift from backend constraints [frontend/src/pages/secret-manager/SecretDashboardPage/SecretMainPage.store.tsx:322-483].
 
-Proposed runnable unit test file:
+Test sketch. It is not runnable as written: the bodies are comments, and `SecretMainPage.store.tsx` is omitted from this snapshot, so the import paths are unverified. Check `frontend/package.json` for a test runner before assuming vitest is wired up for the frontend.
 
 ```ts
 // frontend/src/pages/secret-manager/SecretDashboardPage/SecretMainPage.store.test.tsx
@@ -92,7 +95,7 @@ Do not edit production code. Use these as test scenarios:
 
 1. Symptom: after creating a secret, the dashboard list does not update until refresh. Scenario: remove dashboard invalidation and assert stale UI [frontend/src/hooks/api/secrets/mutations.tsx:57-60].
 2. Symptom: a user without edit permission sees editable secret values. Scenario: break `canEditSecretValue` in `SecretItem` [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretItem.tsx:175-183].
-3. Symptom: service-token reads secrets outside its scoped path. Scenario: bypass service-token scope normalization [backend/src/server/routes/v4/secret-router.ts:170-182].
+3. Symptom: a service-token request that omits `secretPath` now gets 400 "Missing project id or environment" instead of defaulting to its single scope. Scenario: remove the convenience normalization [backend/src/server/routes/v4/secret-router.ts:170-182], which is commented "just for delivery hero usecase". Note that this block is *not* the security boundary. Scope enforcement for service tokens lives in `getServiceTokenProjectPermission` [backend/src/ee/services/permission/permission-service.ts:260], so removing the block should not widen access. Proving that with a test is the point of the exercise.
 4. Symptom: encrypted metadata appears in audit logs. Scenario: log `meta.value` unconditionally [backend/src/server/routes/v4/secret-router.ts:515-519].
 5. Symptom: expired sessions trigger many refresh calls. Scenario: remove `refreshPromise` deduplication [frontend/src/config/request.ts:52-88].
 

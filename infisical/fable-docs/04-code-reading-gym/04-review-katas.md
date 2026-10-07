@@ -46,7 +46,7 @@ Expected findings — **Blocking**: hand-edited generated schemas (next `generat
 Author intent: cleanup, move `blockLocalAndPrivateIpAddresses` call from create-time into a shared helper called... only at create.
 Fake diff summary: pure move + rename; tests updated; behavior identical.
 Files this resembles: [webhook-service.ts](../../backend/src/services/webhook/webhook-service.ts), [validate-url.ts:13, 171](../../backend/src/lib/validator/validate-url.ts)
-Expected findings — **Important**: the refactor is fine; the *review opportunity* is asking whether send-time revalidation exists (DNS rebinding: URL passes at create, resolves privately later). A pure-move PR is the right moment to confirm the invariant's coverage, not expand scope. **Optional**: naming, docstring. **Blocking**: none — approve with the question. (Kata lesson: not every review needs blood; knowing when to approve is a skill.)
+Expected findings — **Important**: the refactor is fine; the *review opportunity* is asking whether the move preserves the send-time revalidation that exists today ([webhook-fns.ts:46](../../backend/src/services/webhook/webhook-fns.ts)) and `maxRedirects: 0` (line 59). Those two lines are the invariant a refactor can silently drop. A pure-move PR is the right moment to confirm the invariant's coverage, not expand scope. **Optional**: naming, docstring. **Blocking**: none — approve with the question. (Kata lesson: not every review needs blood; knowing when to approve is a skill.)
 
 ## Kata 7: "Make error messages friendlier"
 

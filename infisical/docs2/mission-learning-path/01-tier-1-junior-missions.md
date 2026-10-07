@@ -33,7 +33,7 @@ How to self-grade: strong answers cite [frontend/src/main.tsx:62-100] and [backe
 **Goal:** Build a first mental map of frontend and backend folders.
 **The Concept:** Folders are neighborhoods. In Infisical, `pages` is where users walk; `services` is where vault rules live.
 **Design Intent Before You Read the Code:** Top-level folders should separate UI, API hooks, server routes, services, and persistence.
-**Find It In The Code:** Open root map [CLAUDE.md:19-35], backend details [backend/CLAUDE.md:5-15], and route/service/persistence anchors [backend/src/server/app.ts:41-42], [backend/src/services/secret/secret-service.ts:109-148], [backend/src/db/schemas/secrets.ts:10-38].
+**Find It In The Code:** Open root map [CLAUDE.md:19-35], backend details [backend/CLAUDE.md:5-15], and route/service/persistence anchors [backend/src/server/app.ts:41-42], [backend/src/services/secret/secret-service.ts:109-148], [backend/src/db/schemas/secrets-v2.ts:12-27].
 
 ```text
 frontend/src/pages        # route-owned screens

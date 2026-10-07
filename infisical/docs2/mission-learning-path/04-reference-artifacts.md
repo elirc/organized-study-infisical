@@ -25,7 +25,7 @@ Navigate by layers: page -> API hook -> Axios -> Fastify route -> service -> sch
 2. Missing data: inspect permission-gated include flags [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:194-331].
 3. Unauthorized error: inspect token injection/refresh [frontend/src/config/request.ts:22-130].
 4. Backend 400: inspect Zod route schema [backend/src/server/routes/v4/secret-router.ts:64-166].
-5. Wrong stored shape: inspect generated schema and migration path [backend/src/db/schemas/secrets.ts:1-38].
+5. Wrong stored shape: inspect generated schema and migration path [backend/src/db/schemas/secrets-v2.ts:1-31].
 
 ## Doc 5: Change Playbook
 
@@ -38,9 +38,9 @@ Branch, implement, verify, review, merge:
 
 ## Doc 6: Senior Ownership Notes
 
-Monitor broad cache invalidation [frontend/src/hooks/api/secrets/mutations.tsx:57-210], dashboard responsibility growth [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-1150], route audit/telemetry consistency [backend/src/server/routes/v4/secret-router.ts:503-558], and generated schema discipline [backend/src/db/schemas/secrets.ts:1-4].
+Monitor broad cache invalidation [frontend/src/hooks/api/secrets/mutations.tsx:57-210], dashboard responsibility growth [frontend/src/pages/secret-manager/SecretDashboardPage/SecretDashboardPage.tsx:105-1150], route audit/telemetry consistency [backend/src/server/routes/v4/secret-router.ts:503-558], and generated schema discipline [backend/src/db/schemas/secrets-v2.ts:1-4].
 
 ## Doc 7: Interview Walkthrough
 
-Practice answer: "I worked in a TypeScript security platform where the frontend was React/Vite with TanStack Router and React Query [frontend/src/main.tsx:62-100], [frontend/src/pages/root.tsx:15-35]. The backend was Fastify with Zod route schemas, explicit dependency injection, PostgreSQL via Knex, and route-level auth [backend/src/main.ts:35-104], [backend/src/server/app.ts:75-201]. I traced a secret create from `SecretListView` through `useCreateSecretV3`, Axios auth, the v4 Fastify route, service call, audit/telemetry, and encrypted DB schema [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretListView.tsx:187-199], [frontend/src/hooks/api/secrets/mutations.tsx:25-89], [backend/src/server/routes/v4/secret-router.ts:404-559], [backend/src/db/schemas/secrets.ts:10-38]."
+Practice answer: "I worked in a TypeScript security platform where the frontend was React/Vite with TanStack Router and React Query [frontend/src/main.tsx:62-100], [frontend/src/pages/root.tsx:15-35]. The backend was Fastify with Zod route schemas, explicit dependency injection, PostgreSQL via Knex, and route-level auth [backend/src/main.ts:35-104], [backend/src/server/app.ts:75-201]. I traced a secret create from `SecretListView` through `useCreateSecretV3`, Axios auth, the v4 Fastify route, service call, audit/telemetry, and encrypted DB schema [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretListView.tsx:187-199], [frontend/src/hooks/api/secrets/mutations.tsx:25-89], [backend/src/server/routes/v4/secret-router.ts:404-559], [backend/src/db/schemas/secrets-v2.ts:12-27]."
 

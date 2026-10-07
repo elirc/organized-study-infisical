@@ -106,7 +106,7 @@ How to self-grade: strong answers cite [backend/src/server/app.ts:107-201].
 **Goal:** Trace secret creation from UI to DB-shaped data.
 **The Concept:** A secret travels like a sealed envelope: label in UI, transport through API, validation at vault, encrypted storage.
 **Design Intent Before You Read the Code:** Every boundary should preserve project, environment, path, key, value, and actor.
-**Find It In The Code:** Open [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretListView.tsx:187-199], [frontend/src/hooks/api/secrets/mutations.tsx:25-89], [frontend/src/config/request.ts:22-44], [backend/src/server/routes/v4/secret-router.ts:404-559], [backend/src/db/schemas/secrets.ts:10-38].
+**Find It In The Code:** Open [frontend/src/pages/secret-manager/SecretDashboardPage/components/SecretListView/SecretListView.tsx:187-199], [frontend/src/hooks/api/secrets/mutations.tsx:25-89], [frontend/src/config/request.ts:22-44], [backend/src/server/routes/v4/secret-router.ts:404-559], [backend/src/db/schemas/secrets-v2.ts:12-27].
 
 ```text
 SecretListView -> useCreateSecretV3 -> apiRequest -> POST /api/v4/secrets/:secretName -> createSecretRaw -> audit/telemetry -> encrypted fields
@@ -123,7 +123,7 @@ How to self-grade: strong answers cite every file listed in this mission.
 **Goal:** Practice reviewing a realistic secret-field change.
 **The Concept:** A diff is a map of promises changed. Review promises, not lines.
 **Design Intent Before You Read the Code:** New fields must cross type, UI, API, backend validation, service, DB, audit, and cache.
-**Find It In The Code:** Open [frontend/src/hooks/api/secrets/types.ts:21-82], [frontend/src/hooks/api/secrets/mutations.tsx:25-130], [backend/src/server/routes/v4/secret-router.ts:423-648], [backend/src/db/schemas/secrets.ts:1-38].
+**Find It In The Code:** Open [frontend/src/hooks/api/secrets/types.ts:21-82], [frontend/src/hooks/api/secrets/mutations.tsx:25-130], [backend/src/server/routes/v4/secret-router.ts:423-648], [backend/src/db/schemas/secrets-v2.ts:1-31].
 
 ```text
 Review checklist:
@@ -132,7 +132,7 @@ type -> query transform -> mutation body -> route schema -> service DTO -> DB sc
 
 **The Aha Moment:** The missing file in a diff is often the bug.
 **Socratic Checkpoint:** What files must change for a persisted field? What files must not be hand-edited? Where should cache invalidation remain unchanged? How do you check audit safety? What test proves it?
-How to self-grade: strong answers cite [backend/src/db/schemas/secrets.ts:1-4] and route/type lines above.
+How to self-grade: strong answers cite [backend/src/db/schemas/secrets-v2.ts:1-4] and route/type lines above.
 **Connects To:** Mission 19 and Mission 23.
 
 ### Mission 16: Composition Over Inheritance
@@ -162,7 +162,7 @@ How to self-grade: strong answers cite [frontend/src/pages/secret-manager/Secret
 **Goal:** Notice type inference and validation layers.
 **The Concept:** TypeScript is the vault map; Zod is the guard checking the actual visitor.
 **Design Intent Before You Read the Code:** Compile-time types and runtime schemas should support each other.
-**Find It In The Code:** Open [frontend/src/hooks/api/secrets/types.ts:172-180], [backend/src/server/routes/v4/secret-router.ts:420-452], and [backend/src/db/schemas/secrets.ts:10-38].
+**Find It In The Code:** Open [frontend/src/hooks/api/secrets/types.ts:172-180], [backend/src/server/routes/v4/secret-router.ts:420-452], and [backend/src/db/schemas/secrets-v2.ts:12-27].
 
 ```ts
 export type TCreateSecretsV3DTO = { secretKey: string; secretValue: string; projectId: string; environment: string; type: SecretType; };
@@ -176,6 +176,6 @@ body: z.object({ projectId: z.string().trim(), environment: z.string().trim(), s
 
 **The Aha Moment:** TypeScript prevents bad code you write; Zod rejects bad input users send.
 **Socratic Checkpoint:** What is compile-time only? What runs at request time? Where does DB schema type come from? What happens if frontend type changes but backend schema does not? What happens in reverse?
-How to self-grade: strong answers cite [frontend/src/hooks/api/secrets/types.ts:172-180], [backend/src/server/routes/v4/secret-router.ts:420-452], and [backend/src/db/schemas/secrets.ts:10-38].
+How to self-grade: strong answers cite [frontend/src/hooks/api/secrets/types.ts:172-180], [backend/src/server/routes/v4/secret-router.ts:420-452], and [backend/src/db/schemas/secrets-v2.ts:12-27].
 **Connects To:** Mission 19 and Mission 23.
 
